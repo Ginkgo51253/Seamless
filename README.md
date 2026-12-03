@@ -37,7 +37,7 @@ dotnet run --project Seamless.csproj -- "D:\纹理\a.png"
 - **平滑校正**：逐行/列端点差摊到两端过渡带内，端差精确为 0，中心像素零改动。
 - **重定位**：环绕平移 + 差异场分频羽化，端差降到「自然相邻」水平。
 
-数值口径与参考实现（同级目录的三个 Python 脚本）逐项对齐。详见 [docs/common/algorithm.md](docs/common/algorithm.md)。
+数值口径与参考实现（[参考资料/参考实现](参考资料/) 下的三个 Python 脚本）逐项对齐。详见 [docs/common/algorithm.md](docs/common/algorithm.md)。
 
 ## 开发
 
@@ -46,7 +46,7 @@ dotnet run --project Seamless.csproj -- "D:\纹理\a.png"
 dotnet build -c Release
 
 # 算法自测（13 项断言，不依赖 UI）
-dotnet run --project Tests\SelfTest.csproj -- "<图片路径>"
+dotnet run --project Tests\SelfTest.csproj -- "参考资料\测试图\P_vein_102.png"
 ```
 
 ## 文档

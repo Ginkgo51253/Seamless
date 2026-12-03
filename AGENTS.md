@@ -100,7 +100,7 @@ Seamless/
 
 ## 7. 算法口径（数值必须与参考实现一致）
 
-参考实现为同目录上级的三个 Python 脚本（`../seamless_addfix.py`、`../seamless_tiler.py`、`../seamless_tiler_1d.py`），改动算法前先对齐它们。
+参考实现为 `参考资料/参考实现/` 下的三个 Python 脚本（`seamless_addfix.py`、`seamless_tiler.py`、`seamless_tiler_1d.py`），改动算法前先对齐它们；基准测试图为 `参考资料/测试图/P_vein_102.png`。
 
 | 概念 | 定义 |
 |---|---|

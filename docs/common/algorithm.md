@@ -4,7 +4,7 @@
 
 ## 定位 / 总览
 
-数值口径与上级目录的三个 Python 参考脚本（`seamless_addfix.py`、`seamless_tiler.py`、`seamless_tiler_1d.py`）**逐项对齐**，实测数值见 [里程碑.md](../../%E9%87%8C%E7%A8%8B%E7%A2%91.md)。
+数值口径与 `参考资料/参考实现/` 下的三个 Python 参考脚本（`seamless_addfix.py`、`seamless_tiler.py`、`seamless_tiler_1d.py`）**逐项对齐**，实测数值见 [里程碑.md](../../%E9%87%8C%E7%A8%8B%E7%A2%91.md)。
 
 ```
 ImageBuffer（交错 BGRA float，值域可越界）
