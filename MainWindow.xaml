@@ -1,0 +1,364 @@
+<Window x:Class="Seamless.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d"
+        Title="简单四方连续器"
+        Height="880" Width="1400" MinHeight="620" MinWidth="980"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource WindowBgBrush}"
+        FontFamily="Microsoft YaHei UI, Segoe UI" FontSize="12"
+        AllowDrop="True" DragOver="Window_DragOver" Drop="Window_Drop">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- ==================================================================
+             ① 顶部路径栏：拖入文件取路径 → 点加载
+             ================================================================== -->
+        <Border x:Name="TopBar" Grid.Row="0"
+                Background="{StaticResource PanelBgBrush}"
+                BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1"
+                Padding="12,10">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <TextBlock Grid.Column="0" Text="图片路径" Style="{StaticResource ParamLabelStyle}"
+                           Width="60" Margin="0,0,8,0" />
+
+                <TextBox Grid.Column="1" x:Name="PathBox"
+                         Style="{StaticResource FieldTextBoxStyle}"
+                         AllowDrop="True"
+                         PreviewDragOver="PathBox_PreviewDragOver"
+                         PreviewDrop="PathBox_PreviewDrop"
+                         KeyDown="PathBox_KeyDown"
+                         ToolTip="把图片文件拖到这里，或直接输入 / 粘贴路径，回车即可加载" />
+
+                <Button Grid.Column="2" x:Name="LoadButton" Content="加载"
+                        Style="{StaticResource AccentButtonStyle}"
+                        Margin="8,0,0,0" MinWidth="72"
+                        Click="LoadButton_Click" />
+            </Grid>
+        </Border>
+
+        <!-- ==================================================================
+             ② 主体：左画布 / 右参数面板
+             ================================================================== -->
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <!-- ·········· 画布列 ·········· -->
+            <Grid Grid.Column="0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <!-- 画布工具栏：背景 / 缩放 / 平铺边界 -->
+                <Border Grid.Row="0" x:Name="CanvasToolbar"
+                        Background="{StaticResource ToolbarBgBrush}"
+                        BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1"
+                        Padding="12,7">
+                    <DockPanel LastChildFill="False">
+                        <TextBlock x:Name="ZoomText" DockPanel.Dock="Right" Text="100%"
+                                   Style="{StaticResource MutedLabelStyle}" MinWidth="52"
+                                   TextAlignment="Right" />
+
+                        <TextBlock DockPanel.Dock="Left" Text="背景"
+                                   Style="{StaticResource MutedLabelStyle}" Margin="0,0,6,0" />
+                        <ComboBox x:Name="BackdropCombo" DockPanel.Dock="Left" Width="86"
+                                  SelectedIndex="0" VerticalAlignment="Center"
+                                  SelectionChanged="BackdropCombo_SelectionChanged">
+                            <ComboBoxItem Content="棋盘" />
+                            <ComboBoxItem Content="纯黑" />
+                            <ComboBoxItem Content="纯白" />
+                        </ComboBox>
+
+                        <Border DockPanel.Dock="Left" Width="1" Background="{StaticResource LineBrush}"
+                                Margin="12,1,12,1" />
+
+                        <Button x:Name="ZoomOneToOneButton" DockPanel.Dock="Left" Content="1:1"
+                                Style="{StaticResource QuietButtonStyle}" Margin="0,0,6,0"
+                                ToolTip="按 100% 显示并把内容居中"
+                                Click="ZoomOneToOneButton_Click" />
+                        <Button x:Name="ZoomFitButton" DockPanel.Dock="Left" Content="最佳"
+                                Style="{StaticResource QuietButtonStyle}" Margin="0,0,6,0"
+                                ToolTip="缩放到刚好容下整块 3×3 平铺"
+                                Click="ZoomFitButton_Click" />
+                        <Button x:Name="ZoomCenterButton" DockPanel.Dock="Left" Content="居中"
+                                Style="{StaticResource QuietButtonStyle}"
+                                ToolTip="保持当前缩放，把内容重新居中"
+                                Click="ZoomCenterButton_Click" />
+
+                        <Border DockPanel.Dock="Left" Width="1" Background="{StaticResource LineBrush}"
+                                Margin="12,1,12,1" />
+
+                        <CheckBox x:Name="TileEdgeCheck" DockPanel.Dock="Left" Content="显示平铺边界"
+                                  IsChecked="True" VerticalAlignment="Center"
+                                  Checked="TileEdgeCheck_Changed" Unchecked="TileEdgeCheck_Changed" />
+                    </DockPanel>
+                </Border>
+
+                <!-- 画布：3×3 平铺预览 -->
+                <Grid Grid.Row="1" x:Name="CanvasHost"
+                      ClipToBounds="True"
+                      Background="{StaticResource CheckerBrush}"
+                      MouseWheel="CanvasHost_MouseWheel"
+                      MouseDown="CanvasHost_MouseDown"
+                      MouseMove="CanvasHost_MouseMove"
+                      MouseUp="CanvasHost_MouseUp"
+                      LostMouseCapture="CanvasHost_LostMouseCapture"
+                      SizeChanged="CanvasHost_SizeChanged">
+
+                    <Grid x:Name="ContentRoot" HorizontalAlignment="Left" VerticalAlignment="Top"
+                          RenderTransformOrigin="0,0"
+                          RenderOptions.BitmapScalingMode="HighQuality">
+                        <Grid.RenderTransform>
+                            <TransformGroup>
+                                <ScaleTransform x:Name="ContentScale" ScaleX="1" ScaleY="1" />
+                                <TranslateTransform x:Name="ContentTranslate" X="0" Y="0" />
+                            </TransformGroup>
+                        </Grid.RenderTransform>
+
+                        <!-- 平铺面：3×3 共 9 个 Image，共享同一张 BitmapSource（不复制像素），
+                             位置由代码按整数像素摆放 -->
+                        <Canvas x:Name="TileSurfaceLayer"
+                                HorizontalAlignment="Left" VerticalAlignment="Top"
+                                IsHitTestVisible="False" />
+
+                        <!-- 平铺边界线（线宽按缩放补偿，保持视觉 1px） -->
+                        <Canvas x:Name="EdgeLayer" IsHitTestVisible="False"
+                                HorizontalAlignment="Left" VerticalAlignment="Top" />
+                    </Grid>
+
+                    <TextBlock x:Name="EmptyHintText"
+                               Text="把图片文件拖到这里，或在上方输入路径后点「加载」"
+                               HorizontalAlignment="Center" VerticalAlignment="Center"
+                               FontSize="14" Foreground="{StaticResource TextMutedBrush}"
+                               IsHitTestVisible="False" />
+                </Grid>
+
+                <!-- 状态栏：实时显示尺寸与接缝质量 -->
+                <Border Grid.Row="2"
+                        Background="{StaticResource ToolbarBgBrush}"
+                        BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0"
+                        Padding="12,6">
+                    <TextBlock x:Name="StatusText"
+                               Style="{StaticResource MutedLabelStyle}"
+                               Text="准备就绪" TextTrimming="CharacterEllipsis" />
+                </Border>
+            </Grid>
+
+            <!-- ·········· 右侧参数面板 ·········· -->
+            <Border Grid.Column="1" x:Name="ParamPanel" Width="324"
+                    Background="{StaticResource PanelBgBrush}"
+                    BorderBrush="{StaticResource LineBrush}" BorderThickness="1,0,0,0">
+                <DockPanel>
+
+                    <!-- 第三部分：导出（贴底，上方分割线即第二/第三部分的分界） -->
+                    <Border DockPanel.Dock="Bottom"
+                            BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0"
+                            Padding="14,12">
+                        <StackPanel>
+                            <Button x:Name="ExportButton" Content="导出…"
+                                    Style="{StaticResource AccentButtonStyle}"
+                                    Height="36" Click="ExportButton_Click"
+                                    ToolTip="按原图分辨率处理并保存到指定文件夹" />
+                            <TextBlock x:Name="ExportHintText" Text="导出为原图分辨率，格式跟随原图"
+                                       Style="{StaticResource MutedLabelStyle}"
+                                       Margin="0,6,0,0" FontSize="11" />
+                        </StackPanel>
+                    </Border>
+
+                    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollBarVisibility="Disabled"
+                                  Padding="14,14,14,14">
+                        <StackPanel>
+
+                            <!-- ============ 第一部分：推荐参数 ============ -->
+                            <TextBlock Text="推荐参数" Style="{StaticResource SectionTitleStyle}" />
+
+                            <Grid Style="{StaticResource ParamRowStyle}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="连续方向" Style="{StaticResource ParamLabelStyle}" />
+                                <ComboBox Grid.Column="1" x:Name="AxisCombo" SelectedIndex="0"
+                                          SelectionChanged="Param_Changed">
+                                    <ComboBoxItem Content="四方（左右+上下）" />
+                                    <ComboBoxItem Content="左右（二方）" />
+                                    <ComboBoxItem Content="上下（二方）" />
+                                </ComboBox>
+                            </Grid>
+
+                            <Grid Style="{StaticResource ParamRowStyle}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="修复方式" Style="{StaticResource ParamLabelStyle}" />
+                                <ComboBox Grid.Column="1" x:Name="ModeCombo" SelectedIndex="0"
+                                          SelectionChanged="Param_Changed">
+                                    <ComboBoxItem Content="平滑校正" />
+                                    <ComboBoxItem Content="重定位" />
+                                </ComboBox>
+                            </Grid>
+
+                            <Grid x:Name="FadeRow" Style="{StaticResource ParamRowStyle}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="44" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="过渡宽度" Style="{StaticResource ParamLabelStyle}"
+                                           ToolTip="修正量扩散多宽。只影响坡度，不影响是否连续；0 = 自动（15%）" />
+                                <Slider Grid.Column="1" x:Name="FadeSlider"
+                                        Minimum="0" Maximum="50" Value="12"
+                                        SmallChange="1" LargeChange="5"
+                                        VerticalAlignment="Center"
+                                        ToolTip="修正量扩散多宽。只影响坡度，不影响是否连续；0 = 自动（15%）"
+                                        ValueChanged="FadeSlider_ValueChanged" />
+                                <TextBlock Grid.Column="2" x:Name="FadeValueText" Text="12%"
+                                           Style="{StaticResource MutedLabelStyle}"
+                                           HorizontalAlignment="Right" TextAlignment="Right" />
+                            </Grid>
+
+                            <StackPanel x:Name="OffsetPanel">
+                                <Grid Style="{StaticResource ParamRowStyle}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="平移方式" Style="{StaticResource ParamLabelStyle}"
+                                               ToolTip="仅重定位模式生效" />
+                                    <ComboBox Grid.Column="1" x:Name="OffsetCombo" SelectedIndex="0"
+                                              SelectionChanged="OffsetCombo_SelectionChanged">
+                                        <ComboBoxItem Content="自动搜索" />
+                                        <ComboBoxItem Content="半幅" />
+                                        <ComboBoxItem Content="不平移" />
+                                        <ComboBoxItem Content="手动" />
+                                    </ComboBox>
+                                </Grid>
+
+                                <Grid x:Name="ManualOffsetPanel" Style="{StaticResource ParamRowStyle}"
+                                      Visibility="Collapsed">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="dy / dx" Style="{StaticResource ParamLabelStyle}" />
+                                    <TextBox Grid.Column="1" x:Name="DyBox" Text="0"
+                                             Style="{StaticResource FieldTextBoxStyle}"
+                                             TextChanged="AdvancedBox_TextChanged" />
+                                    <TextBlock Grid.Column="2" Text="/" Style="{StaticResource MutedLabelStyle}"
+                                               Margin="6,0,6,0" />
+                                    <TextBox Grid.Column="3" x:Name="DxBox" Text="0"
+                                             Style="{StaticResource FieldTextBoxStyle}"
+                                             TextChanged="AdvancedBox_TextChanged" />
+                                </Grid>
+                            </StackPanel>
+
+                            <!-- ============ 分割线：第一部分 / 第二部分 ============ -->
+                            <Separator Style="{StaticResource SectionSeparatorStyle}" />
+
+                            <!-- ============ 第二部分：其余参数（不建议调整） ============ -->
+                            <TextBlock Text="高级参数" Style="{StaticResource SectionTitleStyle}" />
+                            <TextBlock x:Name="AdvancedHintText"
+                                       Text="以下仅「重定位」模式生效，默认值经实测调好，通常不需要改。"
+                                       Style="{StaticResource MutedLabelStyle}"
+                                       FontSize="11" Margin="0,0,0,10" />
+
+                            <StackPanel x:Name="RollAdvancedPanel">
+
+                                <Grid Style="{StaticResource ParamRowStyle}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="贴边带" Style="{StaticResource ParamLabelStyle}" />
+                                    <TextBox Grid.Column="1" x:Name="CoreBox" Text="0.6" Width="66"
+                                             Style="{StaticResource FieldTextBoxStyle}"
+                                             TextChanged="AdvancedBox_TextChanged" />
+                                    <TextBlock Grid.Column="2" Text="% 短边" Style="{StaticResource MutedLabelStyle}"
+                                               Margin="8,0,0,0" />
+                                </Grid>
+
+                                <Grid Style="{StaticResource ParamRowStyle}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="低频过渡" Style="{StaticResource ParamLabelStyle}" />
+                                    <TextBox Grid.Column="1" x:Name="FeatherLoBox" Text="8" Width="66"
+                                             Style="{StaticResource FieldTextBoxStyle}"
+                                             TextChanged="AdvancedBox_TextChanged" />
+                                    <TextBlock Grid.Column="2" Text="% 短边" Style="{StaticResource MutedLabelStyle}"
+                                               Margin="8,0,0,0" />
+                                </Grid>
+
+                                <Grid Style="{StaticResource ParamRowStyle}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="高频过渡" Style="{StaticResource ParamLabelStyle}" />
+                                    <TextBox Grid.Column="1" x:Name="FeatherHiBox" Text="1.8" Width="66"
+                                             Style="{StaticResource FieldTextBoxStyle}"
+                                             TextChanged="AdvancedBox_TextChanged" />
+                                    <TextBlock Grid.Column="2" Text="% 短边" Style="{StaticResource MutedLabelStyle}"
+                                               Margin="8,0,0,0" />
+                                </Grid>
+
+                                <Grid Style="{StaticResource ParamRowStyle}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="分频阈值" Style="{StaticResource ParamLabelStyle}" />
+                                    <TextBox Grid.Column="1" x:Name="SigmaLoBox" Text="1" Width="66"
+                                             Style="{StaticResource FieldTextBoxStyle}"
+                                             TextChanged="AdvancedBox_TextChanged" />
+                                    <TextBlock Grid.Column="2" Text="% 短边" Style="{StaticResource MutedLabelStyle}"
+                                               Margin="8,0,0,0" />
+                                </Grid>
+
+                            </StackPanel>
+
+                            <Separator Margin="0,4,0,10" Background="{StaticResource LineBrush}" />
+
+                            <CheckBox x:Name="CropDupCheck" Content="裁掉假无缝补边"
+                                      IsChecked="True" Margin="0,0,0,10"
+                                      Checked="Param_Changed" Unchecked="Param_Changed"
+                                      ToolTip="有些图把首行/首列复制一份贴到末尾，让端差恰好为 0。不裁掉会骗过所有判断。" />
+
+                            <Button x:Name="ResetAdvancedButton" Content="恢复默认参数"
+                                    Style="{StaticResource QuietButtonStyle}"
+                                    HorizontalAlignment="Left"
+                                    Click="ResetAdvancedButton_Click" />
+
+                        </StackPanel>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>
